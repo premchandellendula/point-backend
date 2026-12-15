@@ -41,7 +41,11 @@ export class InvitationService {
             const { token, password, ...profile } = data;
 
             const inv = await this.dao.findByTokenHash(sha256(token));
-            if(!inv || inv.status !== "PENDING" || inv.expiresAt < new Date()) {
+            if (!inv || inv.status !== "PENDING") {
+                return new Result(true, ResultCode.BadRequest, "Invalid or expired invitation");
+            }
+            if (inv.expiresAt < new Date()) {
+                await this.dao.expireOverdue(inv.companyId);
                 return new Result(true, ResultCode.BadRequest, "Invalid or expired invitation");
             }
 
@@ -51,7 +55,7 @@ export class InvitationService {
             return new Result(false, ResultCode.Created, "Signup successful", user);
         } catch (error) {
             const e = error as { code?: string; message?: string };
-            if(e.code === "P2002") return new Result(true, ResultCode.Conflict, "Email already in user");
+            if(e.code === "P2002") return new Result(true, ResultCode.Conflict, "Email already in use");
             if(e.message === "INVITE_NOT_PENDING"){
                 return new Result(true, ResultCode.BadRequest, "Invalid or expired invitation")
             }
@@ -63,6 +67,7 @@ export class InvitationService {
     async list(user: AuthUser, q: ListInvitationsQuery) {
         const companyId = await this.dao.getCompanyId(user.id);
         if(!companyId) return new Result(true, ResultCode.NotFound, "Company not found");
+        await this.dao.expireOverdue(companyId);
 
         return this.dao.readMany({
             page: q.page,

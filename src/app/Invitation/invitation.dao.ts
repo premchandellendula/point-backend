@@ -76,4 +76,11 @@ export class InvitationDao extends BaseDao<
         });
         return r.count;
     }
+
+    expireOverdue(companyId?: string) {
+        return this.prisma.invitation.updateMany({
+            where: { status: "PENDING", expiresAt: { lt: new Date() }, ...(companyId && { companyId })},
+            data: { status: "EXPIRED" }
+        })
+    }
 }

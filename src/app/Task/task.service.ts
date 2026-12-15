@@ -25,7 +25,7 @@ export class TaskService {
     async create(user: AuthUser, projectId: string, data: CreateTaskDto) {
         try {
             const companyId = await this.dao.getCompanyId(user.id);
-            if(!companyId || !(await this.dao.projectAccessible(projectId, this.scope(user, companyId)))){
+            if(!companyId || !(await this.dao.projectAccessible(projectId, { ...this.scope(user, companyId), status: { not: "ARCHIVED" } }))){
                 return new Result(true, ResultCode.NotFound, "Project not found")
             }
 

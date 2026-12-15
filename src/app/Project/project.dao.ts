@@ -56,9 +56,29 @@ export class ProjectDao extends BaseDao<
         })
     }
 
-    async removeMember(projectId: string, userId: string) {
-        const r = await this.prisma.projectMember.deleteMany({ where: { projectId, userId } });
-        return r.count;
+    removeMember(projectId: string, userId: string, actorId: string) {
+        return this.prisma.$transaction(async (tx) => {
+            const removed = await tx.projectMember.deleteMany({ where: { projectId, userId } });
+            if(removed.count === 0) return { removed: 0, unassigned: 0 };
+
+            const tasks = await tx.task.updateMany({
+                where: { projectId, assigneeId: userId },
+                data: { assigneeId: null }
+            });
+
+            if(tasks.count > 0){
+                await tx.activity.create({
+                    data: {
+                        projectId,
+                        actorId,
+                        action: "member.removed",
+                        metadata: { userId, unassignedTasks: tasks.count }
+                    }
+                })
+            }
+
+            return { removed: removed.count, unassigned: tasks.count };
+        })
     }
 
     listMembers(projectId: string) {
@@ -71,5 +91,21 @@ export class ProjectDao extends BaseDao<
             },
             orderBy: { joinedAt: "asc" },
         });
+    }
+
+    setArchived(id: string, archived: boolean, actorId: string) {
+        return this.prisma.$transaction(async (tx) => {
+            const project = await tx.project.update({
+                where: { id },
+                data: { status: archived ? "ARCHIVED" : "ACTIVE" },
+                select: projectSelect
+            });
+
+            await tx.activity.create({
+                data: { projectId: id, actorId, action: archived ? "project.archived" : "project.unarchived"}
+            });
+
+            return project;
+        })
     }
 }
