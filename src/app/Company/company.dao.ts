@@ -1,6 +1,7 @@
 import type { Company, Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { BaseDao } from "../../shared/dao/base.dao.js";
 import { userSelect } from "../User/user.schema.js";
+import { companySelect } from "./company.schema.js";
 
 const DEFAULT_STATUSES = [
     ["Unassigned", "OPEN"], ["Assigned", "OPEN"], ["Open", "OPEN"], ["Reopened", "OPEN"],
@@ -48,5 +49,18 @@ export class CompanyDao extends BaseDao<
 
             return { company, user: admin }
         })
+    }
+
+    async getCompanyId(userId: string){
+        const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { companyId: true } });
+        return u?.companyId ?? null;
+    }
+
+    findProfile(id: string){
+        return this.prisma.company.findUnique({ where: { id }, select: companySelect });
+    }
+
+    updateCompany(id: string, data: Prisma.CompanyUpdateInput){
+        return this.prisma.company.update({ where: { id }, data, select: companySelect })
     }
 }

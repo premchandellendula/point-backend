@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import type { CompanyService } from "./company.service.js";
-import { registerCompanySchema } from "./company.schema.js";
+import { registerCompanySchema, updateCompanySchema } from "./company.schema.js";
 import { Result, ResultCode } from "../../shared/result/result.js";
 
 export class CompanyController {
@@ -18,4 +18,20 @@ export class CompanyController {
         const result = await this.service.registerCompany(parsed.data);
         res.status(result.getStatus()).json(result);
     }
+
+    getMine = async (req: Request, res: Response) => {
+        const result = await this.service.getMine(req.user!);
+        res.status(result.getStatus()).json(result);
+    };
+
+    updateMine = async (req: Request, res: Response) => {
+        const body = updateCompanySchema.safeParse(req.body);
+        if (!body.success) {
+            const r = new Result(true, ResultCode.BadRequest, "Incorrect inputs", body.error.issues);
+            res.status(r.getStatus()).json(r);
+            return;
+        }
+        const result = await this.service.updateMine(req.user!, body.data);
+        res.status(result.getStatus()).json(result);
+    };
 }
