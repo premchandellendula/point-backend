@@ -43,7 +43,10 @@ export class ProjectService {
         return this.dao.readMany({
             page: query.page,
             count: query.count,
-            where: this.scope(user, companyId),
+            where: {
+                ...this.scope(user, companyId),
+                ...(query.status ? { status: query.status } : { status: { not: "ARCHIVED" } }),
+            },
             select: projectSelect
         })
     }
@@ -109,10 +112,10 @@ export class ProjectService {
                 return new Result(true, ResultCode.NotFound, "Project not found");
             }
 
-            const removed = await this.dao.removeMember(projectId, userId);
+            const { removed, unassigned } = await this.dao.removeMember(projectId, userId, user.id);
             if (removed === 0) return new Result(true, ResultCode.NotFound, "Member not found");
 
-            return new Result(false, ResultCode.Success, "Member removed");
+            return new Result(false, ResultCode.Success, "Member removed", { unassignedTasks: unassigned });
         } catch (error) {
             return serverError(error);
         }
@@ -125,6 +128,19 @@ export class ProjectService {
                 return new Result(true, ResultCode.NotFound, "Project not found");
             }
             return new Result(false, ResultCode.Success, "Success in read", await this.dao.listMembers(projectId));
+        } catch (error) {
+            return serverError(error);
+        }
+    }
+
+    async setArchived(user: AuthUser, id: string, archived: boolean) {
+        try {
+            const companyId = await this.dao.getCompanyId(user.id);
+            if (!companyId || !(await this.dao.existsInCompany(id, companyId))) {
+                return new Result(true, ResultCode.NotFound, "Project not found");
+            }
+            const project = await this.dao.setArchived(id, archived, user.id);
+            return new Result(false, ResultCode.Success, archived ? "Project archived" : "Project restored", project);
         } catch (error) {
             return serverError(error);
         }

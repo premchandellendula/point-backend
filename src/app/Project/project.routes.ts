@@ -20,6 +20,8 @@ export function createProjectRouter(controller: ProjectController, taskControlle
     router.get("/:projectId/tasks", anyUser, taskController.list);
     router.get("/:projectId/activity", anyUser, activityController.projectActivity);
     router.get("/:id/members", anyUser, controller.members);
+    router.patch("/:id/archive", admin, controller.archive);
+    router.patch("/:id/unarchive", admin, controller.unarchive);
 
     return router;
 }

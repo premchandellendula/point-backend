@@ -1,5 +1,5 @@
 import z from "zod";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { ProjectStatus, type Prisma } from "../../generated/prisma/client.js";
 
 export const createProjectSchema = z.object({
     name: z.string().trim().min(2).max(100),
@@ -26,6 +26,7 @@ export const addMemberSchema = z.object({
 export const listProjectsQuerySchema = z.object({
     page: z.coerce.number().int().min(1).default(1),
     count: z.coerce.number().int().min(1).max(100).default(10),
+    status: z.enum(ProjectStatus).optional()
 });
 
 export const idParam = z.uuid();

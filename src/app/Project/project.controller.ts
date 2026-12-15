@@ -108,4 +108,19 @@ export class ProjectController {
         const result = await this.service.members(req.user!, id.data);
         res.status(result.getStatus()).json(result);
     };
+
+    archive = (req: Request, res: Response) => this.toggleArchive(req, res, true);
+    unarchive = (req: Request, res: Response) => this.toggleArchive(req, res, false);
+
+    private toggleArchive = async (req: Request, res: Response, archived: boolean) => {
+        const id = idParam.safeParse(req.params.id);
+        if(!id.success)  {
+            const r = new Result(true, ResultCode.BadRequest, "Incorrect inputs", id.error.issues);
+            res.status(r.getStatus()).json();
+            return;
+        }
+
+        const result = await this.service.setArchived(req.user!, id.data, archived);
+        res.status(result.getStatus()).json(result);
+    }
 }
