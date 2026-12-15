@@ -3,7 +3,7 @@ import { BaseDao } from "../../shared/dao/base.dao.js";
 import { userSelect } from "../User/user.schema.js";
 import { companySelect } from "./company.schema.js";
 
-const DEFAULT_STATUSES = [
+export const DEFAULT_STATUSES = [
     ["Unassigned", "OPEN"], ["Assigned", "OPEN"], ["Open", "OPEN"], ["Reopened", "OPEN"],
     ["In Progress", "IN_PROGRESS"], ["On Hold", "IN_PROGRESS"], ["In Review", "IN_PROGRESS"],
     ["Ready for Testing", "IN_PROGRESS"], ["Testing", "IN_PROGRESS"], ["In Staging", "IN_PROGRESS"],
