@@ -64,4 +64,16 @@ export class InvitationDao extends BaseDao<
             })
         })
     }
+
+    findInCompany(id: string, companyId: string) {
+        return this.prisma.invitation.findFirst({ where: { id, companyId }, select: { id: true, status: true } });
+    }
+
+    async revokeIfPending(id: string) {
+        const r = await this.prisma.invitation.updateMany({
+            where: { id, status: "PENDING" },
+            data: { status: "REVOKED" },
+        });
+        return r.count;
+    }
 }

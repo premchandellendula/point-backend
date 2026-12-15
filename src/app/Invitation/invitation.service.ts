@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { InvitationDao } from "./invitation.dao.js";
-import type { AcceptInviteDto, CreateInvitationDto } from "./invitation.schema.js";
+import { invitationSelect, type AcceptInviteDto, type CreateInvitationDto, type ListInvitationsQuery } from "./invitation.schema.js";
 import { Result, ResultCode } from "../../shared/result/result.js";
 import bcrypt from "bcryptjs";
+import type { AuthUser } from "../../shared/middleware/auth.js";
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
@@ -56,6 +57,34 @@ export class InvitationService {
             }
             console.error(error);
             return new Result(true, ResultCode.InternalServerError, "Internal Server Error")
+        }
+    }
+
+    async list(user: AuthUser, q: ListInvitationsQuery) {
+        const companyId = await this.dao.getCompanyId(user.id);
+        if(!companyId) return new Result(true, ResultCode.NotFound, "Company not found");
+
+        return this.dao.readMany({
+            page: q.page,
+            count: q.count,
+            where: { companyId, ...(q.status && { status: q.status }) },
+            select: invitationSelect,
+        });
+    }
+
+    async revoke(user: AuthUser, id: string) {
+        try {
+            const companyId = await this.dao.getCompanyId(user.id);
+            const inv = companyId ? await this.dao.findInCompany(id, companyId) : null;
+            if (!inv) return new Result(true, ResultCode.NotFound, "Invitation not found");
+
+            if ((await this.dao.revokeIfPending(id)) === 0) {
+                return new Result(true, ResultCode.BadRequest, "Only pending invitations can be revoked");
+            }
+            return new Result(false, ResultCode.Success, "Invitation revoked");
+        } catch (error) {
+            console.error(error);
+            return new Result(true, ResultCode.InternalServerError, "Internal Server Error");
         }
     }
 }
